@@ -1,0 +1,8 @@
+{
+ "name": "run-no-duration",
+ "note": "the file's length cannot be read, so no timestamp in the answer can be checked against it. The run fails closed before any model call.",
+ "ffmpeg": [
+  {"args": ["-i", "lesson.mp4"], "stderr": "Input #0, mov,mp4,m4a,3gp,3g2,mj2:\n  Stream #0:0: Video: h264 (High) [yuv420p]\n  Stream #0:1: Audio: aac (LC), 48000 Hz, stereo, fltp"}
+ ],
+ "http": []
+}

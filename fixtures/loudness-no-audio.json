@@ -1,0 +1,7 @@
+{
+ "name": "loudness-no-audio",
+ "note": "a video-only file: there is nothing to measure, so the run refuses it rather than treating 'no measurement' as quiet-but-fine.",
+ "ffmpeg": [
+  {"args": ["-i", "in.mp4"], "stderr": "Duration: 00:01:20.00, start: 0.000000, bitrate: 128 kb/s\n  Stream #0:0: Video: h264 (High) [yuv420p]"}
+ ]
+}

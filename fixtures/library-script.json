@@ -1,0 +1,19 @@
+{
+ "title": "Lesson 4 \u2014 talking about the weather",
+ "language": "es",
+ "segments": [
+  {
+   "id": "s1",
+   "narration": "bueno, la palabra hoy es 'hoy'",
+   "visual": "HOY = today",
+   "expected_s": 4
+  },
+  {
+   "id": "s2",
+   "narration": "lluvia means rain",
+   "visual": "LLUVIA",
+   "expected_s": 18
+  }
+ ],
+ "note": "Synthetic. Nothing here is from a real lesson."
+}

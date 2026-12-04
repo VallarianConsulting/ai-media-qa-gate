@@ -62,15 +62,30 @@ export function parseAnswer(raw: string): { issues: Issue[]; summary: string } {
 export const isBlocking = (i: Issue) => i.severity === 'high' || i.severity === 'medium';
 
 /** A single pass is noisy, so a blocking issue only counts when a second independent pass reports the same kind of
- * issue within 15 s of it. This is the version the red test ran against: one second-pass answer can confirm several
- * first-pass issues of the same kind. */
+ * issue within 15 s of it. The match is one-to-one: one second-pass answer can confirm one first-pass issue, and the
+ * nearest pair in time is matched first, so two defects close together cannot both be confirmed by the same answer. */
 export function confirmIssues(first: Issue[], second: Issue[]): { confirmed: Issue[]; unconfirmed: Issue[] } {
+  const blocking = first.filter(isBlocking);
+  const pairs: Array<{ a: number; b: number; d: number }> = [];
+  for (let a = 0; a < blocking.length; a++) {
+    for (let b = 0; b < second.length; b++) {
+      const d = Math.abs(second[b].t_s - blocking[a].t_s);
+      if (second[b].kind === blocking[a].kind && d <= CONFIRM_WINDOW_S) pairs.push({ a, b, d });
+    }
+  }
+  pairs.sort((x, y) => x.d - y.d); // nearest in time first
+  const usedA = new Set<number>();
+  const usedB = new Set<number>();
+  for (const p of pairs) {
+    if (usedA.has(p.a) || usedB.has(p.b)) continue;
+    usedA.add(p.a);
+    usedB.add(p.b);
+  }
   const confirmed: Issue[] = [];
   const unconfirmed: Issue[] = [];
   for (const i of first) {
-    if (!isBlocking(i)) confirmed.push(i);
-    else if (second.some((j) => j.kind === i.kind && Math.abs(j.t_s - i.t_s) <= CONFIRM_WINDOW_S)) confirmed.push(i);
-    else unconfirmed.push(i);
+    if (!isBlocking(i)) { confirmed.push(i); continue; }
+    (usedA.has(blocking.indexOf(i)) ? confirmed : unconfirmed).push(i);
   }
   return { confirmed, unconfirmed };
 }

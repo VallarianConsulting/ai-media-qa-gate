@@ -95,6 +95,21 @@ async function uploadFile(deps: RunDeps, bytesLength: number): Promise<{ name: s
   return { name: f.name as string, uri: f.uri as string, mime: f.mimeType ?? 'video/mp4' };
 }
 
+/** An issue whose timestamp is outside the measured file is not a defect in it: record it with the reason and do not
+ * count it. Without a measurement the claim cannot be checked at all, so the run fails closed. */
+export function splitUsable(issues: Issue[], durationSec: number | null): { usable: Issue[]; out_of_range: OutOfRange[] } {
+  if (durationSec === null) throw new Error('the duration of the file could not be measured, so no timestamp can be checked against it. Failing closed.');
+  const usable: Issue[] = [];
+  const out_of_range: OutOfRange[] = [];
+  for (const i of issues) {
+    if (i.t_s < 0 || i.t_s > durationSec) out_of_range.push({ issue: i, reason: `t_s ${i.t_s} is outside the measured duration (${durationSec} s)` });
+    else usable.push(i);
+  }
+  return { usable, out_of_range };
+}
+
+type OutOfRange = { issue: Issue; reason: string };
+
 async function ask(deps: RunDeps, file: { uri: string; mime: string }, prompt: string) {
   const res = await deps.fetcher(`${API}/v1beta/models/${deps.model}:generateContent`, {
     method: 'POST',
@@ -117,6 +132,10 @@ export async function runQa(deps: RunDeps): Promise<Report> {
   if (!Array.isArray(script.segments)) throw new Error(`${deps.scriptPath} has no segments`);
 
   const measured = mediaInfo(deps.run, deps.videoPath);
+  // Without a measured length, no timestamp in an answer can be checked against the file. Nothing is asked of the
+  // model in that case: the run fails closed before it spends a call.
+  if (measured.durationSec === null) throw new Error(`the duration of ${deps.videoPath} could not be measured, so no timestamp can be checked against it. Failing closed.`);
+  if (!measured.hasAudio) throw new Error(`${deps.videoPath} has no audio to listen to. Failing closed.`);
   const file = await withRetry(deps, 'video upload', () => uploadFile(deps, 0));
   const prompt = buildPrompt(script);
   const usage = { promptTokens: 0, outputTokens: 0, totalTokens: 0 };
@@ -136,14 +155,18 @@ export async function runQa(deps: RunDeps): Promise<Report> {
     };
 
   try {
-    const first = await pass();
-    let counted = first.issues;
+    const firstRaw = await pass();
+    const first = splitUsable(firstRaw.issues, measured.durationSec);
+    let counted = first.usable;
     let unconfirmed: Issue[] = [];
-    const outOfRange: Array<{ issue: Issue; reason: string }> = [];
+    let outOfRange = first.out_of_range;
     let passes = 1;
-    if (first.issues.some(isBlocking)) {
+    if (counted.some(isBlocking)) { // an unusable timestamp does not call for a second pass
       passes = 2;
-      ({ confirmed: counted, unconfirmed } = confirmIssues(first.issues, (await pass()).issues));
+      const secondRaw = await pass();
+      const second = splitUsable(secondRaw.issues, measured.durationSec);
+      outOfRange = [...outOfRange, ...second.out_of_range];
+      ({ confirmed: counted, unconfirmed } = confirmIssues(first.usable, second.usable));
     }
 
     const report: Report = {
@@ -157,7 +180,7 @@ export async function runQa(deps: RunDeps): Promise<Report> {
       unconfirmed,
       out_of_range: outOfRange,
       passes,
-      summary: first.summary,
+      summary: firstRaw.summary,
       usage,
       createdAt: new Date().toISOString(),
     };

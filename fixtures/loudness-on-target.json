@@ -1,0 +1,15 @@
+{
+ "name": "loudness-on-target",
+ "note": "the order is: read the file, measure before, hash the video stream, loudnorm pass 1 (print), render with the measured values, measure what landed, final render behind the limiter, measure the finished file, hash the video stream again. Trim needed here is 0.2 dB.",
+ "ffmpeg": [
+  {"args": ["-i", "in.mp4"], "stderr": "Duration: 00:01:20.00, start: 0.000000, bitrate: 128 kb/s\n  Stream #0:0: Video: h264 (High) [yuv420p]\n  Stream #0:1: Audio: aac (LC), 48000 Hz, stereo, fltp"},
+  {"args": ["*"], "stderr": "Summary:\n  Integrated loudness:\n    I:         -16.0 LUFS\n    Threshold: -19.0 LUFS\n  Loudness range:\n    LRA:       9.0 LU\n  True peak levels:\n    Peak:      -3.0 dBFS"},
+  {"args": ["*"], "stdout": "MD5=11111111111111111111111111111111\n", "stderr": ""},
+  {"args": ["*"], "stderr": "{\n  \"input_i\" : \"-16.00\",\n  \"input_tp\" : \"-3.00\",\n  \"input_lra\" : \"9.00\",\n  \"input_thresh\" : \"-19.00\",\n  \"target_offset\" : \"2.00\"\n}\n[Parsed_loudnorm] P:0.0 s"},
+  {"args": ["*"], "stderr": ""},
+  {"args": ["*"], "stderr": "Summary:\n  Integrated loudness:\n    I:         -14.2 LUFS\n    Threshold: -17.0 LUFS\n  Loudness range:\n    LRA:       9.0 LU\n  True peak levels:\n    Peak:      -1.3 dBFS"},
+  {"args": ["*"], "stderr": ""},
+  {"args": ["*"], "stderr": "Summary:\n  Integrated loudness:\n    I:         -14.0 LUFS\n    Threshold: -17.0 LUFS\n  Loudness range:\n    LRA:       9.0 LU\n  True peak levels:\n    Peak:      -1.2 dBFS"},
+  {"args": ["*"], "stdout": "MD5=11111111111111111111111111111111\n", "stderr": ""}
+ ]
+}
