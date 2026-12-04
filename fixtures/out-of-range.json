@@ -1,0 +1,94 @@
+{
+ "name": "out-of-range",
+ "note": "the measured duration is 90 s. Pass 1 reports a medium defect at 120 s \u2014 outside the file. It cannot be a defect in it, so no second pass is needed and the answer is recorded as unusable.",
+ "ffmpeg": [
+  {
+   "args": [
+    "-i",
+    "lesson.mp4"
+   ],
+   "stderr": "Duration: 00:01:30.00, start: 0.000000, bitrate: 128 kb/s\n  Stream #0:0: Video: h264 (High) [yuv420p]\n  Stream #0:1: Audio: aac (LC), 48000 Hz, stereo, fltp"
+  }
+ ],
+ "http": [
+  {
+   "url": "https://generativelanguage.googleapis.com/upload/v1beta/files",
+   "method": "POST",
+   "status": 200,
+   "body": {
+    "file": {
+     "name": "files/aaa",
+     "uri": "https://r/aaa",
+     "state": "ACTIVE"
+    }
+   },
+   "headers": {
+    "x-goog-upload-url": "https://generativelanguage.googleapis.com/upload/v1beta/files/aaa"
+   }
+  },
+  {
+   "url": "https://generativelanguage.googleapis.com/upload/v1beta/files/aaa",
+   "method": "POST",
+   "status": 200,
+   "body": {
+    "file": {
+     "name": "files/aaa",
+     "uri": "https://r/aaa",
+     "state": "ACTIVE"
+    }
+   }
+  },
+  {
+   "url": "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent",
+   "method": "POST",
+   "status": 200,
+   "body": {
+    "candidates": [
+     {
+      "content": {
+       "parts": [
+        {
+         "text": "{\"issues\": [{\"t_s\": 120, \"kind\": \"garbled\", \"expected\": \"bueno\", \"heard_or_seen\": \"bueno?\", \"severity\": \"medium\"}], \"summary\": \"nothing inside the video is wrong\"}"
+        }
+       ]
+      }
+     }
+    ],
+    "usageMetadata": {
+     "promptTokenCount": 1000,
+     "candidatesTokenCount": 200,
+     "totalTokenCount": 1200
+    }
+   }
+  },
+  {
+   "url": "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent",
+   "method": "POST",
+   "status": 200,
+   "body": {
+    "candidates": [
+     {
+      "content": {
+       "parts": [
+        {
+         "text": "{\"issues\": [{\"t_s\": 118, \"kind\": \"garbled\", \"expected\": \"bueno\", \"heard_or_seen\": \"bueno?\", \"severity\": \"medium\"}], \"summary\": \"nothing inside the video is wrong\"}"
+        }
+       ]
+      }
+     }
+    ],
+    "usageMetadata": {
+     "promptTokenCount": 1000,
+     "candidatesTokenCount": 200,
+     "totalTokenCount": 1200
+    }
+   }
+  },
+  {
+   "url": "https://generativelanguage.googleapis.com/v1beta/files/aaa",
+   "method": "DELETE",
+   "status": 200,
+   "body": {}
+  }
+ ]
+}
