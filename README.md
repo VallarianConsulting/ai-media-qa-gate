@@ -62,13 +62,12 @@ Test Files  6 passed (6)
 ```
 
 `npx tsc --noEmit` is clean, and `npm ci` works from a fresh clone (the lockfile is committed). The identifier
-scan is empty; the scan pattern is kept out of this README on purpose, because pasting it here would itself
-name the internal boxes the scan is looking for. The secret scan finds nothing.
+scan and the secret scan are clean.
 
 The red-first order is in `tests/red-first.test.ts`. Both cases were run red against the behaviour as it
 was written (`2 failed | 0 passed`): `expected [10, 20] to equal [10]` (one second-pass answer confirming two
 first-pass claims) and `expected 'FLAG' to be 'PASS'` (an invented timestamp at 120 s in a 90 s file). Then the
-two rules were implemented and both cases pass.
+two rules were implemented and both cases pass. The two commit messages carry that order.
 
 ## Live versus fixtures
 
